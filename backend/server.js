@@ -26,6 +26,7 @@ const passRoutes = require("./routes/pass.routes");
 const passPaymentRoutes = require("./routes/pass.payment.routes");
 const passengerRoutes = require("./routes/passenger.routes");
 const feedbackRoutes = require("./routes/feedback.routes");
+const assistantRoutes = require("./routes/assistant.routes");
 
 // Health check (used by hosting platforms)
 app.get("/", (req, res) => {
@@ -42,6 +43,7 @@ app.use("/payment", paymentRoutes);
 app.use("/pass/payment", passPaymentRoutes);
 app.use("/passenger", passengerRoutes);
 app.use("/feedback", feedbackRoutes);
+app.use("/assistant", assistantRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

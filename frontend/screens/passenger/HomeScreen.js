@@ -1,7 +1,54 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import axios from "axios";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function HomeScreen({ navigation }) {
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [askError, setAskError] = useState("");
+  const [asking, setAsking] = useState(false);
+
+  async function askAssistant() {
+    const text = question.trim();
+    if (!text || asking) {
+      return;
+    }
+    setAsking(true);
+    setAnswer("");
+    setAskError("");
+    try {
+      const res = await axios.post(
+        `${API_URL}/assistant/ask`,
+        { question: text },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "X-Tunnel-Skip-AntiPhishing-Page": "true",
+          },
+        }
+      );
+      setAnswer(res.data && res.data.answer ? res.data.answer : "");
+    } catch (err) {
+      setAskError(
+        err.response && err.response.data && err.response.data.error
+          ? err.response.data.error
+          : "Assistant is unavailable right now"
+      );
+    } finally {
+      setAsking(false);
+    }
+  }
+
   return (
     <View style={styles.container}>
 
@@ -45,6 +92,43 @@ export default function HomeScreen({ navigation }) {
               View Pass
             </Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Ask the Assistant Section */}
+        <View style={styles.askSection}>
+          <View style={styles.askTitleRow}>
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color="#1E3A8A" />
+            <Text style={styles.askTitle}>Ask the assistant</Text>
+          </View>
+          <TextInput
+            style={styles.askInput}
+            placeholder="Ask about buses, passes, tickets..."
+            placeholderTextColor="#9CA3AF"
+            value={question}
+            onChangeText={setQuestion}
+            onSubmitEditing={askAssistant}
+            returnKeyType="search"
+          />
+          <TouchableOpacity
+            style={styles.askButton}
+            activeOpacity={0.7}
+            onPress={askAssistant}
+            disabled={asking}
+          >
+            {asking ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.askButtonText}>Ask</Text>
+            )}
+          </TouchableOpacity>
+          {answer ? (
+            <View style={styles.answerCard}>
+              <Text style={styles.answerText}>{answer}</Text>
+            </View>
+          ) : null}
+          {askError ? (
+            <Text style={styles.askErrorText}>{askError}</Text>
+          ) : null}
         </View>
       </View>
 
@@ -147,6 +231,66 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     marginLeft: 8,
+  },
+
+  /* Ask the Assistant */
+  askSection: {
+    marginTop: 20,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  askTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  askTitle: {
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#111827",
+  },
+  askInput: {
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: "#111827",
+    marginBottom: 12,
+  },
+  askButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: "#1E3A8A",
+  },
+  askButtonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  answerCard: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: "#F9FAFB",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  answerText: {
+    fontSize: 15,
+    color: "#111827",
+  },
+  askErrorText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: "#DC2626",
   },
 
   /* Quick Actions */
